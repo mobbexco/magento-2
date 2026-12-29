@@ -36,7 +36,7 @@ define([
       this._super();
       this.loadPaymentOptions();
       this.loadScript('https://res.mobbex.com/js/sdk/mobbex@1.1.0.js');
-      this.loadScript('https://api.mobbex.com/p/embed/1.2.0/lib.js');
+      this.loadScript(this.config?.embedLib || 'https://api.mobbex.com/p/embed/1.2.0/lib.js');
 
       // Select the first method by default
       if (this.isActive() && this.availableMethods().length > 0)
