@@ -72,13 +72,35 @@ class CustomConfigProvider implements \Magento\Checkout\Model\ConfigProviderInte
                     'background'        => $this->config->get('background'),
                     'show_method_icons' => $this->config->get('show_method_icons'),
                     'method_icon'       => $this->config->get('method_icon'),
+                    'embedLib'          => \Mobbex\Api::getBaseUrl() . '/p/embed/1.2.0/lib.js',
                 ],
             ],
         ];
+
+        $this->allowApiHostInCsp();
 
         //Log data in debug mode
         $this->logger->log('debug', 'CustomConfigProvider > getConfig', $config);
 
         return $config;
+    }
+
+    /**
+     * Allow the API host set in MOBBEX_API_URL (QA environments) in the checkout CSP.
+     *
+     * Production hosts are already in etc/csp_whitelist.xml, so nothing is added when the variable is not set.
+     * Magento_Csp is loaded through the object manager because it is optional (absent before 2.3.5, or disabled).
+     */
+    private function allowApiHostInCsp()
+    {
+        $host = \Mobbex\Api::getBaseUrl();
+
+        if ($host === \Mobbex\Api::DEFAULT_BASE_URL || !class_exists(\Magento\Csp\Model\Collector\DynamicCollector::class))
+            return;
+
+        $collector = \Magento\Framework\App\ObjectManager::getInstance()->get(\Magento\Csp\Model\Collector\DynamicCollector::class);
+
+        foreach (['script-src', 'connect-src', 'frame-src'] as $directive)
+            $collector->add(new \Magento\Csp\Model\Policy\FetchPolicy($directive, false, [$host]));
     }
 }
